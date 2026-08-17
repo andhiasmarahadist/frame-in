@@ -33,6 +33,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
+    <!-- Firebase SDK (Compat Version untuk Single File) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
     <!-- PWA Web Manifest (Inline Data URI) -->
     <link rel="manifest" href="data:application/manifest+json;utf8,%7B%22name%22%3A%22FRAME-in%20Aja%22%2C%22short_name%22%3A%22FRAME-in%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%232563eb%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fi.imghippo.com%2Ffiles%2FUUw6554lzs.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 
@@ -135,6 +140,11 @@
 
             <!-- Footer / Account Status & Trademark -->
             <div class="pt-4 border-t border-slate-100">
+                <div id="user-badge" class="hidden mb-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <p class="text-xs text-slate-500">Masuk Sebagai:</p>
+                    <p id="user-badge-name" class="text-xs font-bold text-slate-800 mt-0.5">-</p>
+                </div>
+
                 <div id="admin-badge" class="hidden mb-3 p-3 bg-blue-50 rounded-xl border border-blue-100">
                     <p class="text-xs text-slate-500">Status Akses:</p>
                     <p class="text-xs font-bold text-blue-700 flex items-center gap-1.5 mt-0.5">
@@ -143,11 +153,11 @@
                 </div>
                 
                 <button id="btn-login-desktop" onclick="app.navigate('login')" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm">
-                    <i class="fa-solid fa-right-to-bracket"></i> Login Admin
+                    <i class="fa-solid fa-right-to-bracket"></i> Login Akses
                 </button>
                 
                 <button id="btn-logout-desktop" onclick="app.logout()" class="hidden w-full py-2.5 px-4 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm rounded-xl transition-colors flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar Admin
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar
                 </button>
 
                 <!-- Credit / Trademark -->
@@ -186,10 +196,10 @@
                 <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 md:p-8 text-white shadow-md relative overflow-hidden">
                     <div class="relative z-10 max-w-2xl">
                         <span class="bg-white/20 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full inline-block mb-3">
-                            <i class="fa-solid fa-sparkles mr-1"></i> Gratis & Tanpa Watermark
+                            <i class="fa-solid fa-sparkles mr-1"></i> Cloud Real-Time Database Enabled
                         </span>
                         <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">Pasang Foto Terbaikmu di Frame Pilihan!</h2>
-                        <p class="text-blue-100 text-xs md:text-sm mt-2 leading-relaxed">Pilih desain twibbon favoritmu, unggah foto, sesuaikan posisi dengan mudah, dan unduh hasilnya secara gratis tanpa perlu mendaftar.</p>
+                        <p class="text-blue-100 text-xs md:text-sm mt-2 leading-relaxed">Pilih desain twibbon favoritmu, unggah foto, sesuaikan posisi dengan mudah, dan unduh hasilnya secara gratis tanpa watermark.</p>
                     </div>
                     <!-- Background Accent Circles -->
                     <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
@@ -201,8 +211,9 @@
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
                         <input type="text" id="search-input" onkeyup="app.filterFrames(this.value)" placeholder="Cari desain frame..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                     </div>
-                    <div class="text-xs text-slate-500 font-medium self-end sm:self-auto">
-                        Total Desain: <span id="frames-count" class="font-bold text-slate-800">0</span>
+                    <div class="text-xs text-slate-500 font-medium self-end sm:self-auto flex items-center gap-2">
+                        <span id="db-status-indicator" class="inline-block w-2 h-2 rounded-full bg-amber-400" title="Koneksi Database"></span>
+                        <span>Total Desain: <span id="frames-count" class="font-bold text-slate-800">0</span></span>
                     </div>
                 </div>
 
@@ -309,7 +320,7 @@
                 <div class="flex items-center justify-between flex-wrap gap-4">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900">Kelola Desain Frame</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah, atau hapus koleksi bingkai aplikasi.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah, atau hapus koleksi bingkai di Cloud Firestore secara terpusat.</p>
                     </div>
                     <button onclick="app.openFrameModal()" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2">
                         <i class="fa-solid fa-plus"></i> Tambah Frame Baru
@@ -336,21 +347,33 @@
                 </div>
             </section>
 
-            <!-- VIEW 4: LOGIN ADMIN (CLEAN GLASSMORPHISM) -->
+            <!-- VIEW 4: LOGIN HYBRID (ADMIN / USER) -->
             <section id="view-login" class="view-page hidden max-w-md mx-auto py-8">
                 <div class="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-xl text-center space-y-6">
                     <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
                         <i class="fa-solid fa-shield-halved text-2xl"></i>
                     </div>
                     <div>
-                        <h3 class="font-extrabold text-slate-900 text-xl">Login Administrator</h3>
-                        <p class="text-xs text-slate-500 mt-1">Masukkan kredensial admin untuk mengelola frame.</p>
+                        <h3 class="font-extrabold text-slate-900 text-xl">Login Sistem</h3>
+                        <p class="text-xs text-slate-500 mt-1">Masuk sebagai Admin (Firebase Auth) atau Peserta (Firestore Document)</p>
+                    </div>
+
+                    <!-- Toggle Login Type -->
+                    <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl text-xs font-bold">
+                        <button id="toggle-admin-btn" onclick="app.setLoginType('admin')" class="py-2 rounded-lg bg-white text-blue-600 shadow-sm transition-all">
+                            <i class="fa-solid fa-user-shield mr-1"></i> Admin
+                        </button>
+                        <button id="toggle-user-btn" onclick="app.setLoginType('user')" class="py-2 rounded-lg text-slate-500 hover:text-slate-900 transition-all">
+                            <i class="fa-solid fa-user mr-1"></i> Peserta / User
+                        </button>
                     </div>
 
                     <form onsubmit="app.handleLogin(event)" class="space-y-4 text-left">
+                        <input type="hidden" id="login-type" value="admin">
+                        
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Username / Email</label>
-                            <input type="text" id="login-username" required placeholder="admin" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                            <label id="login-label-id" class="block text-xs font-bold text-slate-700 mb-1">Email Administrator</label>
+                            <input type="text" id="login-username" required placeholder="admin@framein.com" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
@@ -381,7 +404,7 @@
         </nav>
     </div>
 
-    <!-- MODAL: TAMBAH / EDIT FRAME (High Z-Index Fix) -->
+    <!-- MODAL: TAMBAH / EDIT FRAME -->
     <div id="modal-frame" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4" style="z-index: 9999999;">
         <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-lg overflow-hidden shadow-2xl animate-toast">
             <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
@@ -407,7 +430,7 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">File Gambar Frame (Format PNG Transparan) *</label>
                     <input type="file" id="frame-form-file" accept="image/png,image/svg+xml" onchange="app.previewFrameFile(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
-                    <p class="text-[11px] text-slate-400 mt-1">Sistem otomatis mengompresi gambar beresolusi tinggi secara presisi di browser.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Sistem otomatis mengompresi gambar beresolusi tinggi secara presisi di browser sebelum dikirim ke Cloud Firestore.</p>
                 </div>
 
                 <!-- Preview Box -->
@@ -420,7 +443,7 @@
                         Batal
                     </button>
                     <button type="submit" id="btn-save-frame" class="py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center gap-2">
-                        <i class="fa-solid fa-floppy-disk"></i> Simpan Frame
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Ke Database
                     </button>
                 </div>
             </form>
@@ -429,9 +452,10 @@
 
     <script type="text/javascript">
         // ==========================================
-        // SAKLAR DEPLOYMENT & FIREBASE CONFIG
+        // KONFIGURASI APLIKASI & SAKLAR DEPLOYMENT
         // ==========================================
         const IS_PREVIEW = false; // Set false JIKA SUDAH TERHUBUNG KE FIREBASE
+        
         const firebaseConfig = {
           apiKey: "AIzaSyBDNmXl-UERabQlbfqrUx-HeTF95baB4CI",
           authDomain: "frame-in-6a9c3.firebaseapp.com",
@@ -441,7 +465,7 @@
           appId: "1:575796219288:web:c2da051eabc814b69defed"
         };
 
-        // Initial Sample Frames Data
+        // Initial Dummy Data
         const initialMockFrames = [
             {
                 id: "frame-demo-1",
@@ -461,15 +485,51 @@
             }
         ];
 
+        // Inisialisasi Firebase Global
+        let db = null;
+        let auth = null;
+
+        if (!IS_PREVIEW && typeof firebase !== 'undefined') {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                auth = firebase.auth();
+                db = firebase.firestore();
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+            }
+        }
+
         // Core App Module
         window.app = {
             currentFrames: [],
             isAdmin: false,
+            currentUser: null,
             activeFrameId: null,
 
-            init: function() {
-                this.loadFrames();
+            init: async function() {
                 this.registerServiceWorker();
+
+                if (!IS_PREVIEW && db) {
+                    this.updateDbStatus(true);
+                    await this.autoSetupDatabase();
+                    this.listenToFirestore();
+                    
+                    // Listen auth state
+                    auth.onAuthStateChanged(user => {
+                        if (user) {
+                            this.isAdmin = true;
+                            this.currentUser = null;
+                        } else {
+                            this.isAdmin = false;
+                        }
+                        this.updateAuthStateUI();
+                    });
+                } else {
+                    this.updateDbStatus(false);
+                    this.loadFramesFromLocal();
+                }
 
                 // Check deep link hash (#frame=id)
                 const hash = window.location.hash;
@@ -478,7 +538,7 @@
                     if (frameId) {
                         setTimeout(() => {
                             editor.openFrame(frameId);
-                        }, 200);
+                        }, 300);
                         return;
                     }
                 }
@@ -486,20 +546,68 @@
                 this.navigate('home');
             },
 
-            registerServiceWorker: function() {
-                if ('serviceWorker' in navigator) {
-                    const swCode = `
-                        self.addEventListener('install', e => self.skipWaiting());
-                        self.addEventListener('activate', e => self.clients.claim());
-                        self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline'))));
-                    `;
-                    const blob = new Blob([swCode], { type: 'application/javascript' });
-                    const swUrl = URL.createObjectURL(blob);
-                    navigator.serviceWorker.register(swUrl).catch(err => console.log('SW registration skipped'));
+            updateDbStatus: function(isConnected) {
+                const ind = document.getElementById('db-status-indicator');
+                if (ind) {
+                    ind.className = `inline-block w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-amber-400'}`;
+                    ind.title = isConnected ? 'Terhubung ke Firebase Firestore' : 'Mode Offline / Local Storage';
                 }
             },
 
-            loadFrames: function() {
+            autoSetupDatabase: async function() {
+                if (IS_PREVIEW || !db) return;
+
+                try {
+                    // Check Frames Collection
+                    const framesRef = db.collection('frames');
+                    const framesSnap = await framesRef.limit(1).get();
+                    if (framesSnap.empty) {
+                        console.log('Inisialisasi Otomatis: Menyuntikkan data dummy awal ke koleksi "frames"...');
+                        for (const item of initialMockFrames) {
+                            await framesRef.doc(item.id).set(item);
+                        }
+                        this.showToast('Database awal otomatis disiapkan!', false);
+                    }
+
+                    // Check Users Collection
+                    const usersRef = db.collection('users');
+                    const usersSnap = await usersRef.limit(1).get();
+                    if (usersSnap.empty) {
+                        console.log('Inisialisasi Otomatis: Menyuntikkan akun peserta dummy awal ke koleksi "users"...');
+                        await usersRef.doc('peserta1').set({
+                            username: 'peserta1',
+                            password: 'user123',
+                            name: 'Peserta Utama',
+                            role: 'user',
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    }
+                } catch (e) {
+                    console.error("Auto Setup DB Error:", e);
+                }
+            },
+
+            listenToFirestore: function() {
+                if (IS_PREVIEW || !db) return;
+
+                db.collection('frames').onSnapshot((snapshot) => {
+                    const loaded = [];
+                    snapshot.forEach(doc => {
+                        loaded.push({ id: doc.id, ...doc.data() });
+                    });
+
+                    // Sort by createdAt desc
+                    loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    this.currentFrames = loaded;
+                    this.renderFramesGrid();
+                    this.renderAdminFramesList();
+                }, (error) => {
+                    console.error("Firestore Listen Error:", error);
+                    this.showToast("Gagal memuat real-time data dari Firestore", true);
+                });
+            },
+
+            loadFramesFromLocal: function() {
                 const stored = localStorage.getItem('framein_frames');
                 if (stored) {
                     try {
@@ -519,6 +627,19 @@
                 localStorage.setItem('framein_frames', JSON.stringify(this.currentFrames));
                 this.renderFramesGrid();
                 this.renderAdminFramesList();
+            },
+
+            registerServiceWorker: function() {
+                if ('serviceWorker' in navigator) {
+                    const swCode = `
+                        self.addEventListener('install', e => self.skipWaiting());
+                        self.addEventListener('activate', e => self.clients.claim());
+                        self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline'))));
+                    `;
+                    const blob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(blob);
+                    navigator.serviceWorker.register(swUrl).catch(() => console.log('SW registration skipped'));
+                }
             },
 
             showToast: function(message, isError = false) {
@@ -551,7 +672,7 @@
 
                 if (viewName === 'admin' && !this.isAdmin) {
                     this.navigate('login');
-                    this.showToast('Silakan login sebagai Admin terlebih dahulu', true);
+                    this.showToast('Akses khusus Admin. Silakan login sebagai Admin.', true);
                     return;
                 }
 
@@ -570,51 +691,125 @@
             },
 
             updateNavUI: function(activeView) {
-                // Desktop buttons
                 document.getElementById('nav-desk-home')?.classList.toggle('bg-blue-50', activeView === 'home');
                 document.getElementById('nav-desk-home')?.classList.toggle('text-blue-700', activeView === 'home');
                 document.getElementById('nav-desk-admin')?.classList.toggle('bg-blue-50', activeView === 'admin');
                 document.getElementById('nav-desk-admin')?.classList.toggle('text-blue-700', activeView === 'admin');
 
-                // Mobile buttons
                 document.getElementById('nav-mobile-home')?.classList.toggle('text-blue-600', activeView === 'home');
                 document.getElementById('nav-mobile-admin')?.classList.toggle('text-blue-600', activeView === 'admin');
             },
 
-            handleLogin: function(e) {
+            setLoginType: function(type) {
+                document.getElementById('login-type').value = type;
+                const isAdmin = type === 'admin';
+
+                document.getElementById('toggle-admin-btn').className = isAdmin ? 'py-2 rounded-lg bg-white text-blue-600 shadow-sm transition-all' : 'py-2 rounded-lg text-slate-500 hover:text-slate-900 transition-all';
+                document.getElementById('toggle-user-btn').className = !isAdmin ? 'py-2 rounded-lg bg-white text-blue-600 shadow-sm transition-all' : 'py-2 rounded-lg text-slate-500 hover:text-slate-900 transition-all';
+
+                document.getElementById('login-label-id').textContent = isAdmin ? 'Email Administrator' : 'Username Peserta';
+                document.getElementById('login-username').placeholder = isAdmin ? 'admin@framein.com' : 'peserta1';
+            },
+
+            handleLogin: async function(e) {
                 e.preventDefault();
+                const type = document.getElementById('login-type').value;
                 const username = document.getElementById('login-username').value.trim();
                 const password = document.getElementById('login-password').value.trim();
+                const btn = document.getElementById('btn-submit-login');
 
-                if (username === 'admin' && password === '261986') {
-                    this.isAdmin = true;
-                    this.updateAdminAuthState();
-                    this.navigate('admin');
-                    this.showToast('Login Admin berhasil!');
-                } else {
-                    this.showToast('Username atau Password Admin salah!', true);
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+
+                try {
+                    if (type === 'admin') {
+                        if (!IS_PREVIEW && auth) {
+                            // Firebase Auth for Admin
+                            await auth.signInWithEmailAndPassword(username, password);
+                            this.isAdmin = true;
+                            this.showToast('Login Admin Firebase berhasil!');
+                            this.navigate('admin');
+                        } else {
+                            // Fallback Preview Admin
+                            if ((username === 'admin' || username === 'admin@framein.com') && password === '261986') {
+                                this.isAdmin = true;
+                                this.updateAuthStateUI();
+                                this.showToast('Login Admin Preview berhasil!');
+                                this.navigate('admin');
+                            } else {
+                                throw new Error('Kredensial Admin tidak valid');
+                            }
+                        }
+                    } else {
+                        // User / Peserta Login via Firestore
+                        if (!IS_PREVIEW && db) {
+                            const querySnap = await db.collection('users')
+                                .where('username', '==', username)
+                                .where('password', '==', password)
+                                .get();
+
+                            if (!querySnap.empty) {
+                                const userData = querySnap.docs[0].data();
+                                this.currentUser = userData;
+                                this.isAdmin = false;
+                                this.updateAuthStateUI();
+                                this.showToast(`Selamat datang, ${userData.name || userData.username}!`);
+                                this.navigate('home');
+                            } else {
+                                throw new Error('Username atau Password peserta tidak ditemukan');
+                            }
+                        } else {
+                            // Fallback Preview User
+                            if (username === 'peserta1' && password === 'user123') {
+                                this.currentUser = { name: 'Peserta Utama', username: 'peserta1' };
+                                this.isAdmin = false;
+                                this.updateAuthStateUI();
+                                this.showToast('Login Peserta berhasil!');
+                                this.navigate('home');
+                            } else {
+                                throw new Error('Kredensial peserta salah (Gunakan peserta1 / user123)');
+                            }
+                        }
+                    }
+                } catch (err) {
+                    this.showToast(err.message || 'Login gagal', true);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
                 }
             },
 
-            logout: function() {
+            logout: async function() {
+                if (!IS_PREVIEW && auth && this.isAdmin) {
+                    await auth.signOut();
+                }
                 this.isAdmin = false;
-                this.updateAdminAuthState();
+                this.currentUser = null;
+                this.updateAuthStateUI();
                 this.navigate('home');
-                this.showToast('Berhasil keluar dari akun Admin');
+                this.showToast('Berhasil keluar dari akun');
             },
 
-            updateAdminAuthState: function() {
-                const showClass = this.isAdmin ? 'flex' : 'hidden';
-                const hideClass = this.isAdmin ? 'hidden' : 'flex';
+            updateAuthStateUI: function() {
+                const isLoggedIn = this.isAdmin || this.currentUser;
 
                 document.getElementById('admin-badge').className = this.isAdmin ? 'mb-3 p-3 bg-blue-50 rounded-xl border border-blue-100' : 'hidden';
+                
+                const userBadge = document.getElementById('user-badge');
+                if (this.currentUser) {
+                    userBadge.className = 'mb-3 p-3 bg-slate-50 rounded-xl border border-slate-200';
+                    document.getElementById('user-badge-name').textContent = this.currentUser.name || this.currentUser.username;
+                } else {
+                    userBadge.className = 'hidden';
+                }
+
                 document.getElementById('nav-desk-admin').className = this.isAdmin ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all' : 'hidden';
                 document.getElementById('nav-mobile-admin').className = this.isAdmin ? 'flex flex-col items-center gap-1 text-slate-400' : 'hidden';
 
-                document.getElementById('btn-login-desktop').style.display = this.isAdmin ? 'none' : 'flex';
-                document.getElementById('btn-logout-desktop').style.display = this.isAdmin ? 'flex' : 'none';
-                document.getElementById('btn-login-mobile').style.display = this.isAdmin ? 'none' : 'flex';
-                document.getElementById('btn-logout-mobile').style.display = this.isAdmin ? 'flex' : 'none';
+                document.getElementById('btn-login-desktop').style.display = isLoggedIn ? 'none' : 'flex';
+                document.getElementById('btn-logout-desktop').style.display = isLoggedIn ? 'flex' : 'none';
+                document.getElementById('btn-login-mobile').style.display = isLoggedIn ? 'none' : 'flex';
+                document.getElementById('btn-logout-mobile').style.display = isLoggedIn ? 'flex' : 'none';
             },
 
             renderFramesGrid: function() {
@@ -703,7 +898,7 @@
                 if (!table) return;
 
                 if (this.currentFrames.length === 0) {
-                    table.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada data frame.</td></tr>`;
+                    table.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada data frame di Cloud Firestore.</td></tr>`;
                     return;
                 }
 
@@ -801,14 +996,14 @@
 
                 const btnSave = document.getElementById('btn-save-frame');
                 btnSave.disabled = true;
-                btnSave.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+                btnSave.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses & Mengompres...`;
 
                 const reader = new FileReader();
                 reader.onload = (evt) => {
                     const img = new Image();
-                    img.onload = () => {
-                        // Auto compress / resize to max 1200px
-                        const maxDim = 1200;
+                    img.onload = async () => {
+                        // Auto-Compression Canvas (Max 1000px)
+                        const maxDim = 1000;
                         let w = img.width;
                         let h = img.height;
 
@@ -828,35 +1023,56 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        const compressedBase64 = canvas.toDataURL('image/png');
+                        const compressedBase64 = canvas.toDataURL('image/png', 0.9);
+                        const newId = 'frame-' + Date.now();
 
-                        const newFrame = {
-                            id: 'frame-' + Date.now(),
+                        const frameData = {
                             title: title,
                             description: desc,
                             imageUrl: compressedBase64,
                             downloads: 0,
-                            createdAt: Date.now()
+                            createdAt: IS_PREVIEW ? Date.now() : firebase.firestore.FieldValue.serverTimestamp()
                         };
 
-                        this.currentFrames.unshift(newFrame);
-                        this.saveFramesLocally();
-                        this.closeFrameModal();
-                        this.showToast('Frame baru berhasil disimpan!');
-
-                        btnSave.disabled = false;
-                        btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan Frame`;
+                        try {
+                            if (!IS_PREVIEW && db) {
+                                // Save directly to Firebase Cloud Firestore
+                                await db.collection('frames').doc(newId).set(frameData);
+                                this.showToast('Frame berhasil tersimpan di Cloud Firestore!');
+                            } else {
+                                // Fallback Local Storage
+                                this.currentFrames.unshift({ id: newId, ...frameData });
+                                this.saveFramesLocally();
+                                this.showToast('Frame disimpan secara lokal (Mode Preview)');
+                            }
+                            this.closeFrameModal();
+                        } catch (err) {
+                            console.error("Save Frame Error:", err);
+                            this.showToast('Gagal menyimpan frame ke database', true);
+                        } finally {
+                            btnSave.disabled = false;
+                            btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan Ke Database`;
+                        }
                     };
                     img.src = evt.target.result;
                 };
                 reader.readAsDataURL(fileInput.files[0]);
             },
 
-            deleteFrame: function(id) {
-                if (confirm('Apakah Anda yakin ingin menghapus frame ini?')) {
-                    this.currentFrames = this.currentFrames.filter(f => f.id !== id);
-                    this.saveFramesLocally();
-                    this.showToast('Frame berhasil dihapus');
+            deleteFrame: async function(id) {
+                if (confirm('Apakah Anda yakin ingin menghapus frame ini dari Cloud Database?')) {
+                    try {
+                        if (!IS_PREVIEW && db) {
+                            await db.collection('frames').doc(id).delete();
+                            this.showToast('Frame berhasil dihapus dari Cloud Firestore');
+                        } else {
+                            this.currentFrames = this.currentFrames.filter(f => f.id !== id);
+                            this.saveFramesLocally();
+                            this.showToast('Frame berhasil dihapus');
+                        }
+                    } catch (err) {
+                        this.showToast('Gagal menghapus frame', true);
+                    }
                 }
             }
         };
@@ -885,7 +1101,7 @@
                 this.canvas.width = this.outputSize;
                 this.canvas.height = this.outputSize;
 
-                // Event Listeners for Panning / Dragging
+                // Event Listeners for Dragging/Panning
                 this.canvas.addEventListener('mousedown', (e) => this.startDrag(e));
                 this.canvas.addEventListener('mousemove', (e) => this.doDrag(e));
                 window.addEventListener('mouseup', () => this.endDrag());
@@ -1139,7 +1355,7 @@
                 }
             },
 
-            downloadImage: function() {
+            downloadImage: async function() {
                 if (!this.userPhotoObj || !this.frameObj) return;
                 try {
                     const dataUrl = this.canvas.toDataURL('image/png', 1.0);
@@ -1149,11 +1365,17 @@
                     link.click();
 
                     if (app.activeFrameId) {
-                        const targetFrame = app.currentFrames.find(f => f.id === app.activeFrameId);
-                        if (targetFrame) {
-                            targetFrame.downloads = (targetFrame.downloads || 0) + 1;
-                            app.saveFramesLocally();
-                            document.getElementById('editor-uses-count').textContent = targetFrame.downloads;
+                        if (!IS_PREVIEW && db) {
+                            // Increment download count in Cloud Firestore
+                            await db.collection('frames').doc(app.activeFrameId).update({
+                                downloads: firebase.firestore.FieldValue.increment(1)
+                            });
+                        } else {
+                            const targetFrame = app.currentFrames.find(f => f.id === app.activeFrameId);
+                            if (targetFrame) {
+                                targetFrame.downloads = (targetFrame.downloads || 0) + 1;
+                                app.saveFramesLocally();
+                            }
                         }
                     }
 
